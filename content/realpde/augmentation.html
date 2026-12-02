@@ -43,6 +43,21 @@
   </div>
   <figcaption>Mean absolute velocity error fell {{reflection_upstream}} upstream and {{reflection_downstream}} downstream. We scored both models before learned postprocessing on 653 windows, using the same seed and epoch 395 of 400. <a href="{{asset}}reflection-ablation.json">Validation data</a>.</figcaption>
 </figure>
+<details class="evidence reflection-training" id="reflection-training-validation">
+<summary>Reflection ablation · validation during training</summary>
+<p>Both runs used seed 42 and scored the same 653 validation windows in their original orientation, before test-time averaging or learned postprocessing.</p>
+<figure>
+  <div class="reflection-training-key"><span>Rows only</span><span>Signed reflection</span></div>
+  <picture><source media="(max-width: 600px)" srcset="{{asset}}reflection-training-mobile.png"><img class="wide-plot" loading="lazy" src="{{asset}}reflection-training.png" alt="Validation quality across 400 epochs. Both runs peaked at epoch 395, with signed reflection scoring higher."></picture>
+  <figcaption>Lines connect the 81 logged evaluations per run, at epoch 1 and then at epochs 5, 10, …, 400. Dots mark the peaks.</figcaption>
+</figure>
+<div class="table-wrap"><table>
+  <caption>Best validation checkpoint · epoch {{reflection_peak_epoch}}</caption>
+  <thead><tr><th scope="col">Metric</th><th scope="col">Rows only</th><th scope="col">Signed reflection</th></tr></thead>
+  <tbody>{{reflection_validation_rows}}</tbody>
+</table></div>
+<p class="caption">At epoch 400, quality was <strong>{{reflection_final_rows}}</strong> for rows only and <strong>{{reflection_final_signed}}</strong> for signed reflection. <a href="{{asset}}reflection-training-validation.json">Download the logged validation metrics</a>.</p>
+</details>
 </section>
 <details class="evidence"><summary>Augmentation settings &amp; evidence</summary>
 <p><a href="https://arxiv.org/abs/1710.09412">Mixup</a> is established; selecting partners from the same recording keeps the flow condition consistent. T1 development quality was 82.054000 for same-recording mixing versus 81.983664 across recordings.</p>

@@ -2,13 +2,76 @@
 import argparse
 import json
 from pathlib import Path
+import re
+from zipfile import ZipFile
 
 import numpy as np
+from matplotlib.figure import Figure
 from matplotlib.colors import LinearSegmentedColormap
 from PIL import Image
 
 ASSETS = Path(__file__).resolve().parents[1] / "dist/assets/realpde"
 METRICS = ("quality_without_time", "sps", "tke", "rel_l2", "mvpe")
+LOGGED_METRICS = (*METRICS, "coverage", "loss_total", "loss_point", "loss_cqr", "loss_sps")
+
+
+def training_validation(run, report):
+    with ZipFile(run / "rowflip_source.zip") as archive:
+        signed_log = archive.read("signed_verified_forecaster.log").decode()
+        signed_checkpoint = json.loads(archive.read("signed_verified_report.json"))
+    row_history = json.loads((run / "verified_outputs/history.json").read_text())
+    histories = {"rows_only": [], "signed": []}
+    for entry in row_history:
+        if entry.get("validation"):
+            histories["rows_only"].append({"epoch": entry["epoch"],
+                                           **{key: entry["validation"][key] for key in LOGGED_METRICS}})
+    # In the signed control log, each validation record follows its epoch's training line.
+    for epoch, line in re.findall(r"^epoch=(\d+)/400 [^\n]*\nvalidation ([^\n]+)", signed_log, re.MULTILINE):
+        values = dict(pair.split("=", 1) for pair in line.split())
+        histories["signed"].append({"epoch": int(epoch), **{key: float(values[key]) for key in LOGGED_METRICS}})
+
+    schedule = [1, *range(5, 401, 5)]
+    for variant, history in histories.items():
+        if [record["epoch"] for record in history] != schedule:
+            raise ValueError(f"Incomplete or repeated validation checks in {variant}")
+        best = max(history, key=lambda record: record["quality_without_time"])
+        if best["epoch"] != report["selected_epochs"][variant]:
+            raise ValueError(f"Logged peak differs from the selected {variant} checkpoint")
+    signed_best = max(histories["signed"], key=lambda record: record["quality_without_time"])
+    exact = signed_checkpoint["selected_native_validation"]
+    if (signed_best["epoch"] != signed_checkpoint["selected_epoch"] or
+            any(abs(signed_best[key] - exact[key]) > 0.000000501 for key in LOGGED_METRICS)):
+        raise ValueError("The signed checkpoint disagrees with the training log")
+    # Preserve the trainer's full precision for the selected checkpoint.
+    signed_best.update({key: exact[key] for key in LOGGED_METRICS})
+    return {
+        "evaluation": "Single-view Track 1 validation recorded during training on the original inputs, before learned postprocessing. Quality averages the four forecasting subscores.",
+        "sources": {"rows_only": "Trainer history JSON", "signed": "Trainer log at six decimal places, with the selected checkpoint's full-precision validation record"},
+        "windows": report["windows"], "trajectories": report["trajectories"],
+        "selected_epochs": report["selected_epochs"], "history": histories,
+    }
+
+
+def plot_training_quality(histories):
+    for filename, size, label_size in (("reflection-training", (8, 3.2), 13),
+                                      ("reflection-training-mobile", (3.2, 3.1), 17)):
+        fig = Figure(figsize=size, facecolor="#f8f6ef", layout="constrained")
+        ax = fig.subplots()
+        ax.set_facecolor("#f8f6ef")
+        for variant, color, style in (("rows_only", "#a05b38", "--"), ("signed", "#256548", "-")):
+            # Each list has one value per recorded validation epoch.
+            epochs = [record["epoch"] for record in histories[variant]]
+            quality = [record["quality_without_time"] for record in histories[variant]]
+            ax.plot(epochs, quality, color=color, linestyle=style, linewidth=2)
+            best = int(np.argmax(quality))
+            ax.scatter(epochs[best], quality[best], color=color, s=26, zorder=3)
+        ax.set(xlabel="Epoch", ylabel="Validation quality", xticks=[1, 100, 200, 300, 400])
+        ax.xaxis.label.set_size(label_size)
+        ax.yaxis.label.set_size(label_size)
+        ax.tick_params(labelsize=label_size - 1)
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.grid(axis="y", alpha=.18)
+        fig.savefig(ASSETS / (filename + ".png"), dpi=170)
 
 
 def build(run):
@@ -59,6 +122,10 @@ def build(run):
         },
     }
     (ASSETS / "reflection-ablation.json").write_text(json.dumps(evidence, indent=2, allow_nan=False) + "\n")
+    validation = training_validation(run, report)
+    validation["seed"] = evidence["seed"]
+    (ASSETS / "reflection-training-validation.json").write_text(json.dumps(validation, indent=2, allow_nan=False) + "\n")
+    plot_training_quality(validation["history"])
 
 
 if __name__ == "__main__":

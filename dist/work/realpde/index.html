@@ -189,6 +189,21 @@
   </div>
   <figcaption>Mean absolute velocity error fell 0.6% upstream and 3.0% downstream. We scored both models before learned postprocessing on 653 windows, using the same seed and epoch 395 of 400. <a href="../../assets/realpde/reflection-ablation.json">Validation data</a>.</figcaption>
 </figure>
+<details class="evidence reflection-training" id="reflection-training-validation">
+<summary>Reflection ablation · validation during training</summary>
+<p>Both runs used seed 42 and scored the same 653 validation windows in their original orientation, before test-time averaging or learned postprocessing.</p>
+<figure>
+  <div class="reflection-training-key"><span>Rows only</span><span>Signed reflection</span></div>
+  <picture><source media="(max-width: 600px)" srcset="../../assets/realpde/reflection-training-mobile.png"><img class="wide-plot" loading="lazy" src="../../assets/realpde/reflection-training.png" alt="Validation quality across 400 epochs. Both runs peaked at epoch 395, with signed reflection scoring higher." width="1360" height="544"></picture>
+  <figcaption>Lines connect the 81 logged evaluations per run, at epoch 1 and then at epochs 5, 10, …, 400. Dots mark the peaks.</figcaption>
+</figure>
+<div class="table-wrap"><table>
+  <caption>Best validation checkpoint · epoch 395</caption>
+  <thead><tr><th scope="col">Metric</th><th scope="col">Rows only</th><th scope="col">Signed reflection</th></tr></thead>
+  <tbody><tr><th scope="row">Quality</th><td>81.8871</td><td>82.1701</td></tr><tr><th scope="row">Relative L₂ score</th><td>96.2210</td><td>96.3100</td></tr><tr><th scope="row">TKE score</th><td>80.7886</td><td>81.2788</td></tr><tr><th scope="row">MVPE score</th><td>96.8811</td><td>96.9504</td></tr><tr><th scope="row">SPS</th><td>53.6575</td><td>54.1411</td></tr><tr><th scope="row">Interval coverage</th><td>89.79%</td><td>90.79%</td></tr><tr><th scope="row">Validation loss ↓</th><td>3.3012</td><td>3.2531</td></tr></tbody>
+</table></div>
+<p class="caption">At epoch 400, quality was <strong>81.8849</strong> for rows only and <strong>82.1680</strong> for signed reflection. <a href="../../assets/realpde/reflection-training-validation.json">Download the logged validation metrics</a>.</p>
+</details>
 </section>
 <details class="evidence"><summary>Augmentation settings &amp; evidence</summary>
 <p><a href="https://arxiv.org/abs/1710.09412">Mixup</a> is established; selecting partners from the same recording keeps the flow condition consistent. T1 development quality was 82.054000 for same-recording mixing versus 81.983664 across recordings.</p>

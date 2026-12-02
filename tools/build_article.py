@@ -71,7 +71,7 @@ def render_fragment(slug, replacements):
     return fragment
 
 
-def reflection_values(evidence):
+def reflection_values(evidence, training):
     scores = evidence['matched_tta']
     rows, signed = scores['rows_only'], scores['signed']
     native = evidence['quality_without_tta']
@@ -86,12 +86,28 @@ def reflection_values(evidence):
         bars.append(f'<li><span>{label}</span><strong>{gain:+.3f}</strong>'
                     f'<meter min="0" max="0.6" value="{gain:.6f}" aria-hidden="true"></meter></li>')
     baseline, result = rows['quality_without_time'], signed['quality_without_time']
+    history = training['history']
+    variants = ('rows_only', 'signed')
+    peaks = [max(history[name], key=lambda row: row['quality_without_time']) for name in variants]
+    if peaks[0]['epoch'] != peaks[1]['epoch']:
+        raise ValueError('The reflection table expects one shared best epoch')
+    table = []
+    for key, label in (('quality_without_time', 'Quality'), ('rel_l2', 'Relative L₂ score'),
+                       ('tke', 'TKE score'), ('mvpe', 'MVPE score'), ('sps', 'SPS'),
+                       ('coverage', 'Interval coverage'), ('loss_total', 'Validation loss ↓')):
+        fmt = '.2%' if key == 'coverage' else '.4f'
+        cells = ''.join(f'<td>{peak[key]:{fmt}}</td>' for peak in peaks)
+        table.append(f'<tr><th scope="row">{label}</th>{cells}</tr>')
     return {
         '{{reflection_quality}}': f'{baseline:.3f} to {result:.3f} ({result - baseline:+.3f})',
         '{{reflection_native_gain}}': f"{native['signed'] - native['rows_only']:+.3f}",
         '{{reflection_score_bars}}': ''.join(bars),
         '{{reflection_upstream}}': f"{spatial['upstream_half']:.1f}%",
         '{{reflection_downstream}}': f"{spatial['downstream_half']:.1f}%",
+        '{{reflection_peak_epoch}}': str(peaks[0]['epoch']),
+        '{{reflection_validation_rows}}': ''.join(table),
+        '{{reflection_final_rows}}': f"{history['rows_only'][-1]['quality_without_time']:.4f}",
+        '{{reflection_final_signed}}': f"{history['signed'][-1]['quality_without_time']:.4f}",
     }
 
 
@@ -100,6 +116,7 @@ def main():
     animation = json.loads((ROOT / 'dist/assets/realpde/augmentation-animation.json').read_text())
     crop = json.loads((ROOT / 'dist/assets/realpde/crop-evidence.json').read_text())
     reflection = json.loads((ROOT / 'dist/assets/realpde/reflection-ablation.json').read_text())
+    training = json.loads((ROOT / 'dist/assets/realpde/reflection-training-validation.json').read_text())
     asset = '../../assets/realpde/'
     feature_names = ['Mean shift · u', 'Mean shift · v', 'Log-scale shift · u',
                      'Log-scale shift · v', 'History confidence', 'Window energy · u', 'Window energy · v']
@@ -113,7 +130,7 @@ def main():
         '{{crop_rows}}': ''.join(f'<tr><td>{escape(study["label"])}</td><td>{study["quality"]:.4f}</td><td>{study["best_epoch"]}</td><td>{study["tke"]:.4f}</td></tr>' for study in crop['studies']),
         '{{history_panels}}': f'<div class="field-grid history-fields">{features}</div>',
     }
-    replacements.update(reflection_values(reflection))
+    replacements.update(reflection_values(reflection, training))
     chapters = []
     for number, (slug, title, subtitle) in enumerate(PAGES[1:], 1):
         body = render_fragment(slug, replacements)
