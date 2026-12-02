@@ -71,10 +71,35 @@ def render_fragment(slug, replacements):
     return fragment
 
 
+def reflection_values(evidence):
+    scores = evidence['matched_tta']
+    rows, signed = scores['rows_only'], scores['signed']
+    native = evidence['quality_without_tta']
+    spatial = evidence['error_map']['mae_reduction_percent']
+    metrics = [('sps', 'Prediction intervals (SPS)'), ('tke', 'Fluctuation energy (TKE)'),
+               ('rel_l2', 'Velocity field (relative L₂)'), ('mvpe', 'Mean velocity profile')]
+    bars = []
+    for key, label in metrics:
+        gain = signed[key] - rows[key]
+        if not 0 <= gain <= 0.6:
+            raise ValueError(f'Reflection {key} gain falls outside the chart scale')
+        bars.append(f'<li><span>{label}</span><strong>{gain:+.3f}</strong>'
+                    f'<meter min="0" max="0.6" value="{gain:.6f}" aria-hidden="true"></meter></li>')
+    baseline, result = rows['quality_without_time'], signed['quality_without_time']
+    return {
+        '{{reflection_quality}}': f'{baseline:.3f} to {result:.3f} ({result - baseline:+.3f})',
+        '{{reflection_native_gain}}': f"{native['signed'] - native['rows_only']:+.3f}",
+        '{{reflection_score_bars}}': ''.join(bars),
+        '{{reflection_upstream}}': f"{spatial['upstream_half']:.1f}%",
+        '{{reflection_downstream}}': f"{spatial['downstream_half']:.1f}%",
+    }
+
+
 def main():
     gallery = json.loads((ROOT / 'dist/assets/realpde/gallery.json').read_text())
     animation = json.loads((ROOT / 'dist/assets/realpde/augmentation-animation.json').read_text())
     crop = json.loads((ROOT / 'dist/assets/realpde/crop-evidence.json').read_text())
+    reflection = json.loads((ROOT / 'dist/assets/realpde/reflection-ablation.json').read_text())
     asset = '../../assets/realpde/'
     feature_names = ['Mean shift · u', 'Mean shift · v', 'Log-scale shift · u',
                      'Log-scale shift · v', 'History confidence', 'Window energy · u', 'Window energy · v']
@@ -88,6 +113,7 @@ def main():
         '{{crop_rows}}': ''.join(f'<tr><td>{escape(study["label"])}</td><td>{study["quality"]:.4f}</td><td>{study["best_epoch"]}</td><td>{study["tke"]:.4f}</td></tr>' for study in crop['studies']),
         '{{history_panels}}': f'<div class="field-grid history-fields">{features}</div>',
     }
+    replacements.update(reflection_values(reflection))
     chapters = []
     for number, (slug, title, subtitle) in enumerate(PAGES[1:], 1):
         body = render_fragment(slug, replacements)

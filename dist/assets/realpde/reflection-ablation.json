@@ -1,0 +1,46 @@
+{
+  "track": 1,
+  "split": "frozen Track 1 internal validation",
+  "windows": 653,
+  "trajectories": 16,
+  "seed": 42,
+  "training_epochs": 400,
+  "selected_epochs": {
+    "signed": 395,
+    "rows_only": 395
+  },
+  "signed_wins_with_matched_tta": 16,
+  "quality": "Mean of the four validation subscores before learned postprocessing. Runtime is excluded.",
+  "matched_tta": {
+    "rows_only": {
+      "quality_without_time": 81.94302055124601,
+      "sps": 53.76615900657511,
+      "tke": 80.85913836990711,
+      "rel_l2": 96.24392751542184,
+      "mvpe": 96.90285731308
+    },
+    "signed": {
+      "quality_without_time": 82.26122616261836,
+      "sps": 54.32646012954495,
+      "tke": 81.39384127701834,
+      "rel_l2": 96.34344453915689,
+      "mvpe": 96.98115870475323
+    }
+  },
+  "quality_without_tta": {
+    "rows_only": 81.88711086014392,
+    "signed": 82.17008324545449
+  },
+  "error_map": {
+    "value": "Rows-only MAE minus signed MAE. Both forecasts use their own training reflection at test time.",
+    "color_range": [
+      -0.0007,
+      0.0007
+    ],
+    "gray": "Fewer than half of possible target velocity entries at this cell were measured.",
+    "mae_reduction_percent": {
+      "upstream_half": 0.5806972952305145,
+      "downstream_half": 2.9659949103597483
+    }
+  }
+}

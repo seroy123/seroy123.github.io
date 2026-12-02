@@ -25,6 +25,25 @@
 <h3 id="reflection">Vertical reflection</h3>
 <div class="equation">u′(row, col) = u(H − 1 − row, col)<br>v′(row, col) = −v(H − 1 − row, col)</div>
 <div class="reflection-demo" data-reflection-explorer><div class="gallery-controls augmentation-controls"><button id="reflection-play" type="button" aria-pressed="false">Play reflection</button><label for="reflection-frame">Frame <output id="reflection-time">20</output> / 20</label><input id="reflection-frame" type="range" min="1" max="20" value="20" aria-label="Reflection sequence frame"></div><div class="field-grid"><figure><h4>Original v</h4><div class="atlas"><img class="augmentation-strip" src="{{asset}}reflection-original-sequence.png" width="1280" height="32" alt="Original v across 20 observed frames"></div></figure><figure><h4>Image flip only</h4><div class="atlas"><img class="augmentation-strip" src="{{asset}}reflection-wrong-sequence.png" width="1280" height="32" alt="Image flip only across 20 observed frames"></div></figure><figure><h4>Flip + negate v</h4><div class="atlas"><img class="augmentation-strip" src="{{asset}}reflection-correct-sequence.png" width="1280" height="32" alt="Flip + negate v across 20 observed frames"></div></figure></div><div class="reflection-legend"><span>−{{reflection_limit}}</span><i aria-hidden="true"></i><span>+{{reflection_limit}}</span></div><p class="caption">The same observed frames in all three panels. Blue: negative v. Red: positive v.</p></div>
+<section class="reflection-ablation" aria-labelledby="reflection-ablation">
+<h4 id="reflection-ablation">Does the sign of <i>v</i> matter?</h4>
+<p>A parcel moving right and up moves right and down in a vertical mirror. Flipping the rows mirrors its position. Negating <i>v</i> makes its velocity follow the mirrored path.</p>
+<p>Signed reflection beat flipping rows alone on all 16 held-out Track 1 trajectories. Quality rose from <strong>{{reflection_quality}}</strong> when each model used its training flip at test time. Without test-time averaging, the gain was <strong>{{reflection_native_gain}}</strong> points.</p>
+<figure>
+  <div class="reflection-gain-panels">
+    <div>
+      <div class="reflection-plot-title">Velocity error across the flow field</div>
+      <img class="reflection-gain-map" src="{{asset}}reflection-error-gain.png" width="64" height="32" loading="lazy" alt="The strongest error reduction is in the downstream wake on the right. Gray marks sparsely measured cells.">
+      <div class="reflection-map-key"><span>Rows only better</span><span>Signed better</span></div>
+    </div>
+    <div>
+      <div class="reflection-plot-title">Validation score gain (points)</div>
+      <ul class="reflection-score-bars">{{reflection_score_bars}}</ul>
+    </div>
+  </div>
+  <figcaption>Mean absolute velocity error fell {{reflection_upstream}} upstream and {{reflection_downstream}} downstream. We scored both models before learned postprocessing on 653 windows, using the same seed and epoch 395 of 400. <a href="{{asset}}reflection-ablation.json">Validation data</a>.</figcaption>
+</figure>
+</section>
 <details class="evidence"><summary>Augmentation settings &amp; evidence</summary>
 <p><a href="https://arxiv.org/abs/1710.09412">Mixup</a> is established; selecting partners from the same recording keeps the flow condition consistent. T1 development quality was 82.054000 for same-recording mixing versus 81.983664 across recordings.</p>
 <p>T2 mixes every sample using a folded Beta(0.5, 0.5) draw. The crop studies used mixup probability 0.5 and alpha 0.2. Full-field views sample all four stride-two spatial phases.</p>
