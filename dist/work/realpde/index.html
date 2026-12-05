@@ -126,6 +126,11 @@
 <figure><h4>Fluctuation scale s</h4><img src="../../assets/realpde/normalization-scale.png" alt="Spatially smoothed fluctuation scale" width="690" height="459"></figure>
 <figure><h4>Normalized last frame</h4><img src="../../assets/realpde/normalization-z.png" alt="Last observed horizontal velocity in local fluctuation units" width="690" height="459"></figure>
 </div>
+<details class="evidence" id="feature-padding">
+<summary>How do the input features handle borders?</summary>
+<p><strong>At the first and last frames.</strong> The five-frame mean, mean absolute deviation and standard deviation use the normalized velocity at one pixel from <i>t</i> − 2 through <i>t</i> + 2. We repeat the nearest observed frame when that range extends beyond the 20-frame input. Numbering the frames 0–19, the first window uses <code>[0, 0, 0, 1, 2]</code> and the last uses <code>[17, 18, 19, 19, 19]</code>.</p>
+<p><strong>At the edges of the grid.</strong> For each velocity component, we compute the 20-frame variance at each pixel and average it over 3×3, 5×5 and 9×9 neighborhoods. For positions outside the grid, we copy the variance from the nearest valid row and column. This repeats edge pixels along the sides and the corner pixel beyond both edges. The square root of the 5×5 average sets the normalization scale for all 20 frames, with a small positive floor. All three scales also enter the model as log-scale features.</p>
+</details>
 <h3 id="preserving-scale">Keep scale available inside the network</h3>
 <p>Supplying scale channels at the input was one step. In the earlier U-Net, we also used local means and scales to modulate features after each InstanceNorm layer, through SPADE. That improved every scored component and supported the hypothesis that normalization was suppressing useful magnitude information. SPADE was a successful U-Net experiment; the final SimVP model retains the input statistics and local-scale residual decoding.</p>
 <details class="evidence"><summary>Experimental evidence and implementation</summary>
@@ -215,7 +220,7 @@
         </details><details class="solution-chapter" id="architecture">
             <summary><span class="chapter-number">03</span><span>Model architecture and training losses</span><span class="chapter-toggle" aria-hidden="true">+</span></summary>
             <div class="chapter-content"><p class="chapter-gist">Share most of the model. Give point prediction and uncertainty their own final block.</p>
-<div class="diagram"><div class="pipeline"><div class="pipeline-box">Spatial encoder + seven shared gSTA blocks</div><div class="pipeline-arrow" aria-hidden="true">↓</div><div class="split"><div class="pipeline-box">Point gSTA + decoder<small>Future velocity</small></div><div class="pipeline-box">SPS gSTA + decoder<small>Uncertainty features</small></div></div></div></div>
+<div class="diagram"><div class="pipeline"><div class="pipeline-box">Spatial encoder + seven shared gSTA blocks<small>Each gSTA block adds a gated update from neighboring features (5×5 then dilated 7×7 convolutions).</small></div><div class="pipeline-arrow" aria-hidden="true">↓</div><div class="split"><div class="pipeline-box">Point gSTA + decoder<small>Future velocity</small></div><div class="pipeline-box">SPS gSTA + decoder<small>Uncertainty features</small></div></div></div></div>
 <p>A sharp forecast and a useful uncertainty estimate need different features. Splitting late gives each objective capacity while keeping most computation shared.</p>
 <h3 id="objectives">Residual and fluctuation-energy losses</h3>
 <div class="equation">L<sub>point</sub> = L<sub>residual</sub> + 0.8 L<sub>TKE</sub> + 0.15 L<sub>coarse TKE</sub></div>
