@@ -1,5 +1,5 @@
 <p class="chapter-gist">Share most of the model. Give point prediction and uncertainty their own final block.</p>
-<div class="diagram"><div class="pipeline"><div class="pipeline-box">Spatial encoder + seven shared gSTA blocks<small>Each gSTA block adds a gated update from neighboring features (5×5 then dilated 7×7 convolutions).</small></div><div class="pipeline-arrow" aria-hidden="true">↓</div><div class="split"><div class="pipeline-box">Point gSTA + decoder<small>Future velocity</small></div><div class="pipeline-box">SPS gSTA + decoder<small>Uncertainty features</small></div></div></div></div>
+<div class="diagram"><div class="pipeline"><div class="pipeline-box">Spatial encoder + seven shared gSTA blocks</div><div class="pipeline-arrow" aria-hidden="true">↓</div><div class="split"><div class="pipeline-box">Point gSTA + decoder<small>Future velocity</small></div><div class="pipeline-box">SPS gSTA + decoder<small>Uncertainty features</small></div></div></div></div>
 <p>A sharp forecast and a useful uncertainty estimate need different features. Splitting late gives each objective capacity while keeping most computation shared.</p>
 <h3 id="objectives">Residual and fluctuation-energy losses</h3>
 <div class="equation">L<sub>point</sub> = L<sub>residual</sub> + 0.8 L<sub>TKE</sub> + 0.15 L<sub>coarse TKE</sub></div>
